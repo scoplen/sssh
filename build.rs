@@ -8,5 +8,23 @@ fn main() {
         println!("cargo:rerun-if-changed={}", manifest.display());
         println!("cargo:rustc-link-arg=/MANIFEST:EMBED");
         println!("cargo:rustc-link-arg=/MANIFESTINPUT:{}", manifest.display());
+
+        // tauri-build 2.7.1 shadows msvcrt.lib in the engine's native search path.
+        // Cargo does not propagate the matching link arguments to this binary.
+        for library in [
+            "libvcruntimed",
+            "vcruntime",
+            "vcruntimed",
+            "libcmtd",
+            "msvcrt",
+            "msvcrtd",
+            "libucrt",
+            "libucrtd",
+        ] {
+            println!("cargo:rustc-link-arg=/NODEFAULTLIB:{library}.lib");
+        }
+        for library in ["libcmt", "libvcruntime", "ucrt"] {
+            println!("cargo:rustc-link-arg=/DEFAULTLIB:{library}.lib");
+        }
     }
 }
