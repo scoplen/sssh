@@ -1,0 +1,23 @@
+[package]
+name = "scoplen-cli"
+version = "0.1.1"
+edition = "2024"
+rust-version = "1.99"
+license = "Apache-2.0"
+repository = "https://github.com/scoplen/sssh"
+description = "Use the Scoplen SSH workspace from a terminal"
+publish = false
+
+[[bin]]
+name = "sssh"
+path = "src/main.rs"
+
+[dependencies]
+scoplen-client-app = { path = "engine/src-tauri" }
+
+[patch.crates-io]
+pageant = { git = "https://github.com/scoplen/proto.git", rev = "be12fcdf246f1cab4602e65e495f7bc123d62e7a" }
+ssh-key = { git = "https://github.com/scoplen/proto.git", rev = "be12fcdf246f1cab4602e65e495f7bc123d62e7a" }
+
+[lints.rust]
+unsafe_code = "forbid"

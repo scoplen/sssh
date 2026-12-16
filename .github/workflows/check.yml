@@ -1,0 +1,66 @@
+name: Standalone Scoplen CLI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: Native CLI on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15, macos-15-intel]
+    env:
+      CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+      SCOPLEN_MACOS_TEST_KEYCHAIN: isolated
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: engine/.nvmrc
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.12.5'
+          python-version: '3.12'
+          enable-cache: false
+      - name: Build the native workspace assets
+        working-directory: engine
+        shell: bash
+        run: |
+          npm install --global pnpm@11.5.1
+          pnpm install --frozen-lockfile
+          pnpm --filter @scoplen/app build
+      - name: Compile the standalone binary
+        shell: bash
+        run: |
+          uv run python scripts/prepare.py
+          cargo fmt -- --check
+          cargo build --locked --release --bin sssh
+          uv run python scripts/package.py
+      - name: Exercise Local and two Personal profiles with the release command
+        shell: pwsh
+        working-directory: engine
+        run: |
+          $env:CARGO_TARGET_DIR = Join-Path $env:GITHUB_WORKSPACE 'target'
+          $name = if ($IsWindows) { 'sssh.exe' } else { 'sssh' }
+          $env:SCOPLEN_CONFIG_GENERATE_HELPER = Join-Path $env:CARGO_TARGET_DIR "release/$name"
+          $test = 'personal_server::registration::install::tests::cli_process::actual_cli_selects_two_installed_personal_profiles_and_local_without_mutating_desktop'
+          $output = cargo test --locked --release -p scoplen-client-core --lib $test -- --ignored --exact --test-threads=1
+          $output
+          if ($LASTEXITCODE -ne 0 -or ($output -join ' ') -notmatch '1 passed; 0 failed; 0 ignored') { throw 'Profile verification failed' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sssh-${{ matrix.os }}
+          path: dist/sssh-*
+          if-no-files-found: error
