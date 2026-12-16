@@ -42,8 +42,13 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm --filter @scoplen/app build
       - name: Compile the standalone binary
-        shell: bash
+        shell: pwsh
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($IsWindows) {
+            # Vendored OpenSSL needs native Perl with IPC::Cmd, outside Git Bash.
+            perl -MIPC::Cmd -e 'print $^O'
+          }
           uv run python scripts/prepare.py
           cargo fmt -- --check
           cargo build --locked --release --bin sssh
