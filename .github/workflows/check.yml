@@ -20,6 +20,8 @@ jobs:
     env:
       CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
       SCOPLEN_MACOS_TEST_KEYCHAIN: isolated
+      # Intel ld needs an explicit ad hoc signature for both Keychain fixture processes.
+      CARGO_TARGET_X86_64_APPLE_DARWIN_RUSTFLAGS: '-C link-arg=-Wl,-adhoc_codesign'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -52,6 +54,9 @@ jobs:
           uv run python scripts/prepare.py
           cargo fmt -- --check
           cargo build --locked --release --bin sssh
+          if ($IsMacOS) {
+            /usr/bin/codesign --verify --strict target/release/sssh
+          }
           uv run python scripts/package.py
       - name: Exercise Local and two Personal profiles with the release command
         shell: pwsh
