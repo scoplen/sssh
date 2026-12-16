@@ -14,6 +14,29 @@ The desktop installer already includes `sssh`. Use one installation on your
 PATH. On Windows check `Get-Command sssh -All`. On macOS check `type -a sssh`.
 Do not overwrite a desktop-managed executable or symlink.
 
+### Homebrew on macOS
+
+The preview is distributed through Scoplen's tap. On Homebrew 6 or later,
+set it up once and trust only the `sssh` formula.
+
+```sh
+brew tap scoplen/tap
+brew trust --formula scoplen/tap/sssh
+```
+
+Then use the short name.
+
+```sh
+brew install sssh
+sssh --version
+brew test sssh
+```
+
+You can also install directly with `brew install scoplen/tap/sssh`.
+Use `brew upgrade sssh` to update and `brew uninstall sssh` to remove it.
+
+### Windows and macOS archives
+
 Download the archive for your processor from [Releases](https://github.com/scoplen/sssh/releases).
 Verify the SHA-256 checksum, extract into a new directory and run
 `./sssh --version` there (PowerShell uses `.\sssh.exe --version`).
