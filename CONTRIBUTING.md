@@ -12,11 +12,11 @@ cargo build --locked --release --bin sssh
 python scripts/package.py
 ```
 
-The package check extracts the built archive into a temporary directory and
-invokes the command there. The [native checks](.github/workflows/check.yml)
-also exercise a first SSH connection and profile selection across Local and two
-Personal workspaces. Run tests with a disposable data directory and synthetic
-hosts. Do not point test commands at your day-to-day workspace.
+The package check extracts the archive outside the build tree and compares the
+command byte for byte with the release binary. The [native checks](.github/workflows/check.yml)
+pass the pinned engine's test executable via `--test-harness` to run first SSH
+use and Local and Personal profile selection with that extracted command before
+upload. Keep test data, hosts and keystore entries isolated from your workspace.
 
 When updating [Scoplen Engine](https://github.com/scoplen/engine), pin a full
 public commit and carry its protocol patches in [Cargo.toml](Cargo.toml).

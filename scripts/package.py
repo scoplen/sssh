@@ -1,5 +1,7 @@
 """Package the command and test the extracted copy with an isolated data directory."""
 
+import argparse
+import filecmp
 import json
 import os
 import platform
@@ -9,6 +11,10 @@ import tempfile
 import tomllib
 import zipfile
 from pathlib import Path
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--test-harness", type=Path, help="Run native SSH and profile tests")
+args = parser.parse_args()
 
 version = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
 system = {"Darwin": "darwin", "Windows": "windows"}[platform.system()]
@@ -24,6 +30,7 @@ with tempfile.TemporaryDirectory() as temp:
         with zipfile.ZipFile(out / (stem + ".zip"), "w", zipfile.ZIP_DEFLATED) as archive:
             for path in files:
                 archive.write(path, path.name)
+        with zipfile.ZipFile(out / (stem + ".zip")) as archive:
             archive.extractall(temp)
     else:
         with tarfile.open(out / (stem + ".tar.gz"), "w:gz") as archive:
@@ -32,12 +39,18 @@ with tempfile.TemporaryDirectory() as temp:
         with tarfile.open(out / (stem + ".tar.gz")) as archive:
             archive.extractall(temp, filter="data")
 
-    binary = Path(temp) / name
-    data = Path(temp) / "empty"
+    extracted = Path(temp).resolve()
+    binary = extracted / name
+    if extracted.is_relative_to(Path("target").resolve()) or binary.is_symlink():
+        raise SystemExit("The extracted command must run outside the build tree")
+    if not filecmp.cmp(files[0], binary, shallow=False):
+        raise SystemExit("The archived command differs from the release binary")
+    print(f"Verified byte-for-byte extraction of {stem}", flush=True)
+    data = extracted / "empty"
     data.mkdir()
 
     def run(*args, status=0):
-        p = subprocess.run([binary, *args], cwd=temp, env=dict(os.environ, SPL_DATA_DIR=str(data)),
+        p = subprocess.run([binary, *args], cwd=extracted, env=dict(os.environ, SPL_DATA_DIR=str(data)),
                            capture_output=True, timeout=60, encoding="utf-8")
         if p.returncode != status:
             raise SystemExit(f"{args} returned {p.returncode}, expected {status}")
@@ -59,4 +72,19 @@ with tempfile.TemporaryDirectory() as temp:
     run("host", "add", "--address", "example.test", "--user", "qa", status=2)
     run("host", "trust", "build", status=2)
     assert not list(data.iterdir())
+    if args.test_harness:
+        harness = args.test_harness.resolve(strict=True)
+        env = dict(os.environ, SCOPLEN_CONFIG_GENERATE_HELPER=str(binary))
+        for test in (
+            "connection::cli::first_use::standalone_first_connection",
+            "personal_server::registration::install::tests::cli_process::"
+            "actual_cli_selects_two_installed_personal_profiles_and_local_without_mutating_desktop",
+        ):
+            result = subprocess.run(
+                [harness, test, "--ignored", "--exact", "--test-threads=1"],
+                cwd=extracted, env=env, stdout=subprocess.PIPE, text=True, encoding="utf-8",
+            )
+            print(result.stdout, flush=True)
+            if result.returncode or "test result: ok. 1 passed; 0 failed; 0 ignored" not in result.stdout:
+                raise SystemExit(f"Failed {test}")
     print(f"Verified {stem}")
