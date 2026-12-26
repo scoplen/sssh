@@ -16,8 +16,8 @@ path = "src/main.rs"
 scoplen-client-app = { path = "engine/src-tauri" }
 
 [patch.crates-io]
-pageant = { git = "https://github.com/scoplen/proto.git", rev = "be12fcdf246f1cab4602e65e495f7bc123d62e7a" }
-ssh-key = { git = "https://github.com/scoplen/proto.git", rev = "be12fcdf246f1cab4602e65e495f7bc123d62e7a" }
+pageant = { git = "https://github.com/scoplen/proto.git", rev = "6ca131ecfc7ef52c527b5eae8595d705358c9601" }
+ssh-key = { git = "https://github.com/scoplen/proto.git", rev = "6ca131ecfc7ef52c527b5eae8595d705358c9601" }
 
 [lints.rust]
 unsafe_code = "forbid"

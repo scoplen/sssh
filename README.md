@@ -64,17 +64,25 @@ sssh build uptime
 ```
 
 Replace `build` with a saved target. Use a Login ID when several logins match.
+For a Personal workspace, pass `--profile <profile-uuid>` before the target.
+Use the device-local `id` from `sssh profile list --json`. Named targets use
+Local unless you specify a profile or set `SPL_CLI_PROFILE`.
+
+In builds from this checkout, run `sssh` in a terminal to choose a workspace
+and a saved Login. Run `sssh --profile <profile-uuid>` to skip the workspace
+prompt. Press Enter at either prompt to cancel.
+
 Remote commands run once. Check remote state before retrying after a disconnect.
 The desktop can stay open for normal SSH use. Close it before using
 `workspace run` or `workspace shell`, which require a graphical session
 and the native WebView runtime.
 
-[Command reference](https://github.com/scoplen/client/blob/494eb1a21f373bd85527068442e658e04c1a79dc/docs/cli.md) ·
+[Command reference](https://github.com/scoplen/client/blob/746850f7cec4d6306dc0b98466a9ce0b8736bff8/docs/cli.md) ·
 [Scoplen](https://scoplen.com/) · [Security](https://github.com/scoplen/client/security/policy)
 
 ## Build
 
-Install the [native build prerequisites](https://github.com/scoplen/client/blob/494eb1a21f373bd85527068442e658e04c1a79dc/docs/development.md),
+Install the [native build prerequisites](https://github.com/scoplen/client/blob/746850f7cec4d6306dc0b98466a9ce0b8736bff8/docs/development.md),
 Python 3.12+, Node 24.16.0 and pnpm 11.5.1. The public `engine` submodule
 pins the client, protocol patches and dependency locks.
 
