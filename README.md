@@ -107,7 +107,7 @@ The desktop can stay open for normal SSH use. Close it before using
 and the native WebView runtime. Listing and describing operations work without
 opening a workspace or WebView.
 
-[Scoplen](https://scoplen.com/) · [Security](https://github.com/scoplen/engine/security/policy)
+[Scoplen](https://scoplen.com/) · [Security](https://github.com/scoplen/sssh/security/policy) · [Contributing](https://github.com/scoplen/sssh/blob/main/CONTRIBUTING.md)
 
 ## Build
 
