@@ -13,7 +13,7 @@ name = "sssh"
 path = "src/main.rs"
 
 [dependencies]
-scoplen-client-app = { path = "engine/src-tauri" }
+scoplen-engine = { git = "https://github.com/scoplen/engine.git", rev = "1b17472aa939a074ffef35feb1c5b3dd4e87607f" }
 
 [patch.crates-io]
 pageant = { git = "https://github.com/scoplen/proto.git", rev = "6ca131ecfc7ef52c527b5eae8595d705358c9601" }

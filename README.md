@@ -1,8 +1,8 @@
 # sssh · Scoplen CLI
 
-Use the SSH logins saved in your Scoplen workspace from a terminal.
-The standalone executable links the native Scoplen engine. Ordinary connections,
-profile selection and inventory queries run without launching the desktop app.
+Connect over SSH from a terminal on Windows or macOS. The standalone command and
+the desktop app use the same [Scoplen Engine](https://github.com/scoplen/engine).
+You can use a Local workspace without a desktop installation or a Scoplen account.
 
 **Exploration · Active maintenance**
 
@@ -10,9 +10,14 @@ Windows x64 and macOS on Apple silicon and Intel.
 
 ## Install
 
-The desktop installer already includes `sssh`. Use one installation on your
+The published 0.1.1 preview requires an existing workspace. To set up a first
+connection entirely in the terminal, [build this checkout](#build).
+
+The desktop installer also includes `sssh`. Use one installation on your
 PATH. On Windows check `Get-Command sssh -All`. On macOS check `type -a sssh`.
-Do not overwrite a desktop-managed executable or symlink.
+Do not overwrite a desktop-managed executable or symlink. If the macOS desktop
+installer already manages `/usr/local/bin/sssh` and your Homebrew prefix is
+`/usr/local`, use an archive in a separate directory and run it by absolute path.
 
 ### Homebrew on macOS
 
@@ -43,57 +48,83 @@ Verify the SHA-256 checksum, extract into a new directory and run
 These preview archives have no publisher signature or notarization.
 Follow your operating system's security policy.
 
-## Get started
+## First connection
+
+Check `sssh --help` for `init`, `host add` and `host trust`. Replace the example
+address, username and SSH key path below. Obtain the server's complete OpenSSH
+SHA256 host fingerprint from its administrator over a separate trusted channel.
+Replace `SHA256:...` with that exact fingerprint.
 
 ```sh
-sssh --help
-sssh workspace list
-sssh workspace describe inventory_hosts
+sssh init
+sssh host add --name build --address build.example.org --user qa --identity-file ./id_ed25519
+sssh host trust build --fingerprint SHA256:...
+sssh build uptime
+sssh build
 ```
 
-Those commands work without signing in or opening a data directory.
-Set up your Local workspace, save a Login and check the host key in Scoplen
-before connecting. A new CLI installation does not create credentials,
-trust an unknown host or enroll a second device.
+Add `--port 2222` to `host add` for a nonstandard SSH port. The command imports
+the contents of an unencrypted private key into the encrypted Local workspace.
+For password authentication, replace `--identity-file ./id_ed25519` with
+`--password-stdin` and pipe the exact UTF-8 bytes from a secret manager.
+Newlines count. Never put a password on the command line.
+
+`host trust` verifies only the first key for a direct Local Login. It checks
+the server before sending login credentials. Stop and investigate a changed
+or revoked key rather than creating a new Host to bypass the warning.
+
+`init`, `host add` and `host trust` need exclusive access to Local. Close other
+workspace sessions first. To add a passphrase when creating Local, pass
+`--passphrase-file <path>` to `init` and supply the same file for subsequent
+commands. Protect this file as a secret. Repeating `init` will not reset a
+workspace or change an existing passphrase. Use `--json` for structured output.
+
+## Saved logins
 
 ```sh
 sssh profile list --json
 sssh host list --profile local
-sssh build
-sssh build uptime
+sssh workspace list
+sssh workspace describe inventory_hosts
 ```
 
-Replace `build` with a saved target. Use a Login ID when several logins match.
+Use a Login ID instead of `build` when several logins match.
 For a Personal workspace, pass `--profile <profile-uuid>` before the target.
 Use the device-local `id` from `sssh profile list --json`. Named targets use
-Local unless you specify a profile or set `SPL_CLI_PROFILE`.
+Local unless you specify a profile or set `SPL_CLI_PROFILE`. If the default
+is Personal, explicitly pass `--profile local` for setup commands.
 
 In builds from this checkout, run `sssh` in a terminal to choose a workspace
 and a saved Login. Run `sssh --profile <profile-uuid>` to skip the workspace
 prompt. Press Enter at either prompt to cancel.
 
-Remote commands run once. Check remote state before retrying after a disconnect.
+Remote commands run once and return the remote exit status. Check remote state
+before retrying after a disconnect. Local setup errors return 1, invalid usage
+returns 2, cancellation returns 3 and SSH failures return 255. Remote commands
+can also return these codes, so check standard error for diagnostics.
 The desktop can stay open for normal SSH use. Close it before using
 `workspace run` or `workspace shell`, which require a graphical session
-and the native WebView runtime.
+and the native WebView runtime. Listing and describing operations work without
+opening a workspace or WebView.
 
-[Command reference](https://github.com/scoplen/client/blob/746850f7cec4d6306dc0b98466a9ce0b8736bff8/docs/cli.md) ·
-[Scoplen](https://scoplen.com/) · [Security](https://github.com/scoplen/client/security/policy)
+[Scoplen](https://scoplen.com/) · [Security](https://github.com/scoplen/engine/security/policy)
 
 ## Build
 
-Install the [native build prerequisites](https://github.com/scoplen/client/blob/746850f7cec4d6306dc0b98466a9ce0b8736bff8/docs/development.md),
-Python 3.12+, Node 24.16.0 and pnpm 11.5.1. The public `engine` submodule
-pins the client, protocol patches and dependency locks.
+Install Rust via rustup, the [native prerequisites](https://v2.tauri.app/start/prerequisites/)
+for Windows or macOS and Python 3.12+. Windows builds also need native Perl
+with `IPC::Cmd` for vendored OpenSSL. Cargo fetches the pinned public engine
+and protocol libraries. No frontend build or sibling repository is needed.
 
 ```sh
-git clone --recurse-submodules https://github.com/scoplen/sssh.git
+git clone https://github.com/scoplen/sssh.git
 cd sssh
-pnpm --dir engine install --frozen-lockfile
-pnpm --dir engine --filter @scoplen/app build
 python scripts/prepare.py
 cargo build --locked --release --bin sssh
 python scripts/package.py
 ```
+
+Check `./target/release/sssh --help` (PowerShell uses `.\target\release\sssh.exe --help`)
+for the setup commands. A preview already on PATH may have the same version number.
 
 The archive contains one native executable, this guide and the [Apache 2.0 license](LICENSE).

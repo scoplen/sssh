@@ -44,9 +44,14 @@ with tempfile.TemporaryDirectory() as temp:
         return p.stdout
 
     assert run("--version").strip() == f"sssh {version}"
-    assert "sssh profile list" in run("--help")
+    help_text = run("--help")
+    for command in ("init", "host add", "host trust", "profile list"):
+        assert f"sssh {command}" in help_text
     assert "inventory_hosts" in json.loads(run("workspace", "list"))["operations"]
     assert json.loads(run("workspace", "describe", "inventory_hosts"))["op"] == "inventory_hosts"
     run("profile", "list", "--unknown", status=2)
+    run("init", "--unknown", status=2)
+    run("host", "add", "--address", "example.test", "--user", "qa", status=2)
+    run("host", "trust", "build", status=2)
     assert not list(data.iterdir())
     print(f"Verified {stem}")
