@@ -47,8 +47,13 @@ with tempfile.TemporaryDirectory() as temp:
     help_text = run("--help")
     for command in ("init", "host add", "host trust", "profile list"):
         assert f"sssh {command}" in help_text
-    assert "inventory_hosts" in json.loads(run("workspace", "list"))["operations"]
-    assert json.loads(run("workspace", "describe", "inventory_hosts"))["op"] == "inventory_hosts"
+    operations = json.loads(run("workspace", "list"))["operations"]
+    assert {"inventory_hosts", "app_info", "interface_preferences"} <= set(operations)
+    assert not any(op.startswith("desktop_update") for op in operations)
+    inventory = json.loads(run("workspace", "describe", "inventory_hosts"))
+    assert inventory["op"] == "inventory_hosts"
+    assert {"source", "query"} <= set(inventory["arguments"])
+    run("workspace", "describe", "desktop_update_status", status=2)
     run("profile", "list", "--unknown", status=2)
     run("init", "--unknown", status=2)
     run("host", "add", "--address", "example.test", "--user", "qa", status=2)
