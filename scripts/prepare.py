@@ -47,6 +47,10 @@ def engine_manifest(name):
     matches = [pkg for pkg in metadata["packages"] if pkg["name"] == name]
     if len(matches) != 1 or matches[0]["source"] != source:
         raise SystemExit(f"{name} must come from the pinned engine")
+    if name == "scoplen-engine":
+        node = next(n for n in metadata["resolve"]["nodes"] if n["id"] == matches[0]["id"])
+        if "standalone" not in node["features"]:
+            raise SystemExit("The standalone CLI must include its own native workspace context")
     return Path(matches[0]["manifest_path"])
 
 

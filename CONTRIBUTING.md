@@ -20,8 +20,9 @@ hosts. Do not point test commands at your day-to-day workspace.
 
 When updating [Scoplen Engine](https://github.com/scoplen/engine), pin a full
 public commit and carry its protocol patches in [Cargo.toml](Cargo.toml).
-Commit the updated lockfile. The preparation script checks all three engine
-crates and rejects additional dependencies outside the engine lockfile.
+Keep the default `standalone` feature so the binary contains its own workspace
+resources. Commit the updated lockfile. The preparation script checks all three
+engine crates and rejects additional dependencies outside the engine lockfile.
 
 Use an SPDX license header for source files. Sign each commit with
 `git commit -s` under the [Developer Certificate of Origin](https://developercertificate.org/).
